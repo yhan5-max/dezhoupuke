@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>德州扑克手牌计算器</title>
+<style>
+  :root {
+    --bg-dark: #0a0e17;
+    --bg-card: #141b2d;
+    --bg-surface: #1a2340;
+    --accent-gold: #f0c040;
+    --accent-green: #2ecc71;
+    --accent-red: #e74c3c;
+    --accent-blue: #3498db;
+    --text-primary: #f0f0f0;
+    --text-secondary: #8892a4;
+    --text-muted: #556;
+    --suit-heart: #e74c3c;
+    --suit-diamond: #e67e22;
+    --suit-club: #2c3e50;
+    --suit-spade: #2c3e50;
+    --radius: 12px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a2340, #0d1520);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(240,192,64,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo { font-size: 28px; }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-gold), #f7dc6f);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .btn-reset {
+    background: rgba(231,76,60,0.15);
+    color: var(--accent-red);
+    border: 1px solid rgba(231,76,60,0.3);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-reset:active { background: rgba(231,76,60,0.3); transform: scale(0.95); }
+
+  /* Main Container */
+  .container { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  /* Section */
+  .section {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+    box-shadow: var(--shadow);
+  }
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .icon { font-size: 18px; }
+
+  /* Player Count */
+  .player-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .player-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,0.1);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .player-btn.active {
+    border-color: var(--accent-gold);
+    background: rgba(240,192,64,0.15);
+    color: var(--accent-gold);
+    box-shadow: 0 0 12px rgba(240,192,64,0.2);
+  }
+  .player-btn:active { transform: scale(0.9); }
+
+  /* Card Slots */
+  .card-slots {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .card-slot {
+    width: 72px;
+    height: 100px;
+    border-radius: 10px;
+    border: 2px dashed rgba(255,255,255,0.15);
+    background: var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .card-slot:active { transform: scale(0.95); }
+  .card-slot.filled {
+    border: 2px solid rgba(255,255,255,0.2);
+    background: #fff;
+    cursor: default;
+  }
+  .card-slot .card-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    font-weight: 800;
+    position: relative;
+  }
+  .card-display .card-rank {
+    font-size: 26px;
+    line-height: 1;
+  }
+  .card-display .card-suit-icon {
+    font-size: 24px;
+    margin-top: 2px;
+  }
+  .card-display.red { color: var(--suit-heart); }
+  .card-display.black { color: var(--suit-club); }
+
+  /* Card Remove Button */
+  .card-remove {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 22px;
+    height: 22px;
+    background: var(--accent-red);
+    color: #fff;
+    border: 2px solid var(--bg-card);
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.15s;
+    line-height: 1;
+  }
+  .card-remove:active { transform: scale(1.2); }
+
+  /* Plus icon for empty slots */
+  .card-slot .plus-icon {
+    font-size: 28px;
+    color: rgba(255,255,255,0.2);
+  }
+
+  /* Card Picker Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 480px;
+    max-height: 75vh;
+    overflow-y: auto;
+    padding: 20px 16px;
+    animation: slideUp 0.3s ease;
+    border-top: 2px solid rgba(240,192,64,0.2);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--accent-gold);
+  }
+
+  /* Suit tabs */
+  .suit-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    justify-content: center;
+  }
+  .suit-tab {
+    flex: 1;
+    max-width: 90px;
+    padding: 10px 0;
+    text-align: center;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,0.08);
+    background: var(--bg-surface);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 22px;
+  }
+  .suit-tab.active {
+    border-color: var(--accent-gold);
+    background: rgba(240,192,64,0.1);
+    box-shadow: 0 0 10px rgba(240,192,64,0.15);
+  }
+  .suit-tab:active { transform: scale(0.95); }
+
+  /* Card grid in picker */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .card-pick {
+    aspect-ratio: 0.72;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.1);
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 800;
+    position: relative;
+  }
+  .card-pick .pick-rank { font-size: 20px; line-height: 1; }
+  .card-pick .pick-suit { font-size: 18px; }
+  .card-pick.red { color: var(--suit-heart); }
+  .card-pick.black { color: var(--suit-club); }
+  .card-pick.used {
+    opacity: 0.2;
+    cursor: not-allowed;
+    border-color: rgba(255,255,255,0.05);
+  }
+  .card-pick:not(.used):active { transform: scale(0.9); border-color: var(--accent-gold); }
+
+  /* Result Panel */
+  .result-panel {
+    background: linear-gradient(135deg, #1a2340, #0f1a2e);
+    border: 1px solid rgba(240,192,64,0.15);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+  }
+  .result-title {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .win-rate {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  .win-rate.high { color: var(--accent-green); }
+  .win-rate.medium { color: var(--accent-gold); }
+  .win-rate.low { color: var(--accent-red); }
+
+  .hand-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent-gold);
+    margin-bottom: 12px;
+  }
+
+  /* Advice Badge */
+  .advice-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: 24px;
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  .advice-badge.enter {
+    background: rgba(46,204,113,0.15);
+    color: var(--accent-green);
+    border: 1px solid rgba(46,204,113,0.3);
+  }
+  .advice-badge.caution {
+    background: rgba(240,192,64,0.15);
+    color: var(--accent-gold);
+    border: 1px solid rgba(240,192,64,0.3);
+  }
+  .advice-badge.fold {
+    background: rgba(231,76,60,0.15);
+    color: var(--accent-red);
+    border: 1px solid rgba(231,76,60,0.3);
+  }
+
+  /* Loading spinner */
+  .loading {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+  }
+  .loading.show { display: flex; }
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid rgba(240,192,64,0.2);
+    border-top-color: var(--accent-gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--text-secondary); }
+
+  /* Calculate Button */
+  .btn-calc {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: linear-gradient(135deg, var(--accent-gold), #e6a817);
+    color: #1a1a2e;
+    box-shadow: 0 4px 15px rgba(240,192,64,0.3);
+  }
+  .btn-calc:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .btn-calc:not(:disabled):active { transform: scale(0.98); }
+
+  /* Hand strength bar */
+  .strength-bar-container {
+    margin: 12px 0;
+    position: relative;
+  }
+  .strength-bar-bg {
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .strength-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s ease, background 0.5s;
+  }
+  .strength-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  /* Details section */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .detail-item {
+    background: var(--bg-surface);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .detail-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+  .detail-value { font-size: 18px; font-weight: 700; }
+
+  /* Phase indicator */
+  .phase-indicator {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .phase-dot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: all 0.3s;
+  }
+  .phase-dot.active {
+    background: rgba(240,192,64,0.15);
+    color: var(--accent-gold);
+    border-color: rgba(240,192,64,0.3);
+  }
+  .phase-dot.done {
+    background: rgba(46,204,113,0.1);
+    color: var(--accent-green);
+    border-color: rgba(46,204,113,0.2);
+  }
+
+  /* Instruction text */
+  .instruction {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 12px 0;
+    line-height: 1.5;
+  }
+
+  /* Community card labels */
+  .community-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .community-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    min-width: 36px;
+  }
+
+  /* Pot odds scenarios */
+  .pot-odds-title {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: left;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .pot-scenario {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pot-scenario.safe {
+    background: rgba(46,204,113,0.1);
+    border: 1px solid rgba(46,204,113,0.2);
+  }
+  .pot-scenario.warn {
+    background: rgba(240,192,64,0.1);
+    border: 1px solid rgba(240,192,64,0.2);
+  }
+  .pot-scenario.danger {
+    background: rgba(231,76,60,0.1);
+    border: 1px solid rgba(231,76,60,0.2);
+  }
+  .pot-scenario .scenario-bet { color: var(--text-primary); }
+  .pot-scenario .scenario-advice { font-size: 12px; }
+  .pot-scenario.safe .scenario-advice { color: var(--accent-green); }
+  .pot-scenario.warn .scenario-advice { color: var(--accent-gold); }
+  .pot-scenario.danger .scenario-advice { color: var(--accent-red); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <span class="logo">🃏</span>
+    <h1>德州扑克计算器</h1>
+  </div>
+  <button class="btn-reset" onclick="resetAll()">🔄 重置</button>
+</div>
+
+<div class="container">
+  <!-- Phase Indicator -->
+  <div class="phase-indicator">
+    <div class="phase-dot active" id="phase-preflop">🎴 翻牌前</div>
+    <div class="phase-dot" id="phase-flop">🃏 翻牌</div>
+    <div class="phase-dot" id="phase-turn">🎯 转牌</div>
+    <div class="phase-dot" id="phase-river">👑 河牌</div>
+  </div>
+
+  <!-- Player Count -->
+  <div class="section">
+    <div class="section-title"><span class="icon">👥</span>玩家人数</div>
+    <div class="player-selector" id="playerSelector"></div>
+  </div>
+
+  <!-- My Hand -->
+  <div class="section">
+    <div class="section-title"><span class="icon">🤚</span>我的手牌</div>
+    <div class="card-slots" id="myHandSlots"></div>
+  </div>
+
+  <!-- Community Cards -->
+  <div class="section" id="communitySection">
+    <div class="section-title"><span class="icon">🂠</span>公共牌</div>
+    <div class="community-row">
+      <span class="community-label">翻牌</span>
+      <div class="card-slots" id="flopSlots" style="justify-content:flex-start;"></div>
+    </div>
+    <div class="community-row" id="turnRow" style="display:none;">
+      <span class="community-label">转牌</span>
+      <div class="card-slots" id="turnSlots" style="justify-content:flex-start;"></div>
+    </div>
+    <div class="community-row" id="riverRow" style="display:none;">
+      <span class="community-label">河牌</span>
+      <div class="card-slots" id="riverSlots" style="justify-content:flex-start;"></div>
+    </div>
+  </div>
+
+  <!-- Calculate Button -->
+  <button class="btn-calc" id="btnCalc" onclick="calculate()" disabled>
+    📊 计算胜率
+  </button>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">蒙特卡洛模拟中... 正在计算10,000局</div>
+  </div>
+
+  <!-- Results -->
+  <div id="resultArea" style="display:none;">
+    <div class="section result-panel">
+      <div class="result-title">胜率分析</div>
+      <div class="win-rate" id="winRate">--</div>
+      <div class="hand-name" id="handName"></div>
+      <div class="strength-bar-container">
+        <div class="strength-bar-bg">
+          <div class="strength-bar-fill" id="strengthBar" style="width:0%"></div>
+        </div>
+        <div class="strength-labels">
+          <span>弱</span><span>中</span><span>强</span>
+        </div>
+      </div>
+      <div id="adviceBadge"></div>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">胜出</div>
+          <div class="detail-value" id="detailWin" style="color:var(--accent-green)">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">落败</div>
+          <div class="detail-value" id="detailLose" style="color:var(--accent-red)">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">最大跟注</div>
+          <div class="detail-value" id="detailMaxCall" style="color:var(--accent-blue)">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">建议加注</div>
+          <div class="detail-value" id="detailRaise" style="color:var(--accent-gold)">-</div>
+        </div>
+      </div>
+      <!-- Pot Odds Scenario -->
+      <div id="potOddsSection" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <p class="instruction">
+    选择玩家人数 → 点击卡槽选牌 → 计算胜率<br>
+    翻牌后可继续添加公共牌获取实时建议
+  </p>
+</div>
+
+<!-- Card Picker Modal -->
+<div class="modal-overlay" id="pickerModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="pickerTitle">选择一张牌</div>
+    <div class="suit-tabs" id="suitTabs"></div>
+    <div class="card-grid" id="cardGrid"></div>
+  </div>
+</div>
+
+<script>
+// ============= DATA =============
+const SUITS = [
+  { name: 'spade', symbol: '♠', label: '黑桃', color: 'black' },
+  { name: 'heart', symbol: '♥', label: '红桃', color: 'red' },
+  { name: 'diamond', symbol: '♦', label: '方块', color: 'red' },
+  { name: 'club', symbol: '♣', label: '梅花', color: 'black' }
+];
+const RANKS = ['A','K','Q','J','10','9','8','7','6','5','4','3','2'];
+const RANK_VALUES = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14 };
+
+// ============= STATE =============
+let state = {
+  players: 6,
+  myHand: [null, null],
+  flop: [null, null, null],
+  turn: [null],
+  river: [null],
+  currentPicking: null, // {area, index}
+  activeSuit: 0,
+  result: null
+};
+
+function getAllSelected() {
+  return [...state.myHand, ...state.flop, ...state.turn, ...state.river].filter(c => c !== null);
+}
+
+function isUsed(suit, rank) {
+  return getAllSelected().some(c => c.suit === suit && c.rank === rank);
+}
+
+function getPhase() {
+  const flopCount = state.flop.filter(c => c !== null).length;
+  const hasTurn = state.turn[0] !== null;
+  const hasRiver = state.river[0] !== null;
+  if (hasRiver) return 'river';
+  if (hasTurn) return 'turn';
+  if (flopCount === 3) return 'flop';
+  return 'preflop';
+}
+
+// ============= RENDER =============
+function renderPlayerSelector() {
+  const el = document.getElementById('playerSelector');
+  el.innerHTML = '';
+  for (let i = 2; i <= 12; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'player-btn' + (state.players === i ? ' active' : '');
+    btn.textContent = i;
+    btn.onclick = () => { state.players = i; render(); };
+    el.appendChild(btn);
+  }
+}
+
+function renderCardSlot(card, area, index) {
+  const slot = document.createElement('div');
+  slot.className = 'card-slot' + (card ? ' filled' : '');
+  if (card) {
+    const suitInfo = SUITS.find(s => s.name === card.suit);
+    slot.innerHTML = `
+      <div class="card-display ${suitInfo.color}">
+        <span class="card-rank">${card.rank}</span>
+        <span class="card-suit-icon">${suitInfo.symbol}</span>
+      </div>
+      <div class="card-remove" onclick="event.stopPropagation(); removeCard('${area}', ${index})">✕</div>
+    `;
+  } else {
+    slot.innerHTML = '<span class="plus-icon">+</span>';
+    slot.onclick = () => openPicker(area, index);
+  }
+  return slot;
+}
+
+function renderSlots() {
+  const myEl = document.getElementById('myHandSlots');
+  myEl.innerHTML = '';
+  state.myHand.forEach((c, i) => myEl.appendChild(renderCardSlot(c, 'myHand', i)));
+
+  const flopEl = document.getElementById('flopSlots');
+  flopEl.innerHTML = '';
+  state.flop.forEach((c, i) => flopEl.appendChild(renderCardSlot(c, 'flop', i)));
+
+  const turnEl = document.getElementById('turnSlots');
+  turnEl.innerHTML = '';
+  state.turn.forEach((c, i) => turnEl.appendChild(renderCardSlot(c, 'turn', i)));
+
+  const riverEl = document.getElementById('riverSlots');
+  riverEl.innerHTML = '';
+  state.river.forEach((c, i) => riverEl.appendChild(renderCardSlot(c, 'river', i)));
+
+  // Show/hide turn and river rows
+  const flopDone = state.flop.every(c => c !== null);
+  document.getElementById('turnRow').style.display = flopDone ? 'flex' : 'none';
+  const turnDone = state.turn[0] !== null;
+  document.getElementById('riverRow').style.display = turnDone ? 'flex' : 'none';
+}
+
+function renderPhase() {
+  const phase = getPhase();
+  const phases = ['preflop','flop','turn','river'];
+  const current = phases.indexOf(phase);
+  document.getElementById('phase-preflop').className = 'phase-dot' + (current >= 0 ? (current === 0 ? ' active' : ' done') : '');
+  document.getElementById('phase-flop').className = 'phase-dot' + (current >= 1 ? (current === 1 ? ' active' : ' done') : '');
+  document.getElementById('phase-turn').className = 'phase-dot' + (current >= 2 ? (current === 2 ? ' active' : ' done') : '');
+  document.getElementById('phase-river').className = 'phase-dot' + (current >= 3 ? ' active' : '');
+}
+
+function renderCalcButton() {
+  const btn = document.getElementById('btnCalc');
+  const hasHand = state.myHand.every(c => c !== null);
+  btn.disabled = !hasHand;
+}
+
+function render() {
+  renderPlayerSelector();
+  renderSlots();
+  renderPhase();
+  renderCalcButton();
+}
+
+// ============= CARD PICKER =============
+function openPicker(area, index) {
+  state.currentPicking = { area, index };
+  state.activeSuit = 0;
+  renderPicker();
+  document.getElementById('pickerModal').classList.add('show');
+  document.getElementById('pickerTitle').textContent =
+    area === 'myHand' ? `选择手牌 ${index + 1}` :
+    area === 'flop' ? `选择翻牌 ${index + 1}` :
+    area === 'turn' ? '选择转牌' : '选择河牌';
+}
+
+function closePicker() {
+  document.getElementById('pickerModal').classList.remove('show');
+  state.currentPicking = null;
+}
+
+function renderPicker() {
+  // Suit tabs
+  const tabs = document.getElementById('suitTabs');
+  tabs.innerHTML = '';
+  SUITS.forEach((s, i) => {
+    const tab = document.createElement('div');
+    tab.className = 'suit-tab' + (state.activeSuit === i ? ' active' : '');
+    tab.textContent = s.symbol;
+    tab.onclick = () => { state.activeSuit = i; renderPicker(); };
+    tabs.appendChild(tab);
+  });
+
+  // Card grid
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+  const suit = SUITS[state.activeSuit];
+  RANKS.forEach(rank => {
+    const card = document.createElement('div');
+    const used = isUsed(suit.name, rank);
+    card.className = 'card-pick ' + suit.color + (used ? ' used' : '');
+    card.innerHTML = `<span class="pick-rank">${rank}</span><span class="pick-suit">${suit.symbol}</span>`;
+    if (!used) {
+      card.onclick = () => pickCard(suit.name, rank);
+    }
+    grid.appendChild(card);
+  });
+}
+
+function pickCard(suit, rank) {
+  if (!state.currentPicking) return;
+  const { area, index } = state.currentPicking;
+  state[area][index] = { suit, rank };
+  closePicker();
+  state.result = null;
+  document.getElementById('resultArea').style.display = 'none';
+  render();
+}
+
+function removeCard(area, index) {
+  state[area][index] = null;
+  // Also clear downstream cards
+  if (area === 'flop') {
+    // If flop incomplete, clear turn and river
+    if (state.flop.some(c => c === null)) {
+      state.turn = [null];
+      state.river = [null];
+    }
+  }
+  if (area === 'turn') {
+    state.river = [null];
+  }
+  state.result = null;
+  document.getElementById('resultArea').style.display = 'none';
+  render();
+}
+
+// Close modal on overlay click
+document.getElementById('pickerModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('pickerModal')) closePicker();
+});
+
+// ============= POKER ENGINE (Monte Carlo) =============
+function cardToNum(card) {
+  const suitIndex = SUITS.findIndex(s => s.name === card.suit);
+  const rankIndex = RANK_VALUES[card.rank] - 2;
+  return suitIndex * 13 + rankIndex;
+}
+
+function numToCard(num) {
+  const suitIndex = Math.floor(num / 13);
+  const rankValue = (num % 13) + 2;
+  const rank = Object.keys(RANK_VALUES).find(k => RANK_VALUES[k] === rankValue);
+  return { suit: SUITS[suitIndex].name, rank };
+}
+
+function evaluateHand(cards) {
+  // cards is array of 5-7 card objects
+  // Returns [handRank, ...tiebreakers] for comparison
+  const nums = cards.map(c => RANK_VALUES[c.rank]).sort((a, b) => b - a);
+  const suits = cards.map(c => c.suit);
+
+  // Get all 5-card combos if > 5 cards
+  if (cards.length > 5) {
+    let best = null;
+    const combos = getCombinations(cards, 5);
+    for (const combo of combos) {
+      const score = evaluateHand(combo);
+      if (!best || compareHands(score, best) > 0) best = score;
+    }
+    return best;
+  }
+
+  const rankCounts = {};
+  nums.forEach(n => rankCounts[n] = (rankCounts[n] || 0) + 1);
+  const counts = Object.entries(rankCounts).map(([r, c]) => ({ rank: parseInt(r), count: c }));
+  counts.sort((a, b) => b.count - a.count || b.rank - a.rank);
+
+  const isFlush = new Set(suits).size === 1;
+  const sorted = [...new Set(nums)].sort((a, b) => b - a);
+  let isStraight = false;
+  let straightHigh = 0;
+
+  if (sorted.length === 5) {
+    if (sorted[0] - sorted[4] === 4) {
+      isStraight = true;
+      straightHigh = sorted[0];
+    }
+    // A-2-3-4-5 wheel
+    if (sorted[0] === 14 && sorted[1] === 5 && sorted[2] === 4 && sorted[3] === 3 && sorted[4] === 2) {
+      isStraight = true;
+      straightHigh = 5;
+    }
+  }
+
+  // Royal Flush / Straight Flush
+  if (isFlush && isStraight) {
+    return [8, straightHigh];
+  }
+  // Four of a Kind
+  if (counts[0].count === 4) {
+    return [7, counts[0].rank, counts[1].rank];
+  }
+  // Full House
+  if (counts[0].count === 3 && counts[1].count === 2) {
+    return [6, counts[0].rank, counts[1].rank];
+  }
+  // Flush
+  if (isFlush) {
+    return [5, ...sorted];
+  }
+  // Straight
+  if (isStraight) {
+    return [4, straightHigh];
+  }
+  // Three of a Kind
+  if (counts[0].count === 3) {
+    const kickers = counts.filter(c => c.count === 1).map(c => c.rank).sort((a, b) => b - a);
+    return [3, counts[0].rank, ...kickers];
+  }
+  // Two Pair
+  if (counts[0].count === 2 && counts[1].count === 2) {
+    const pairs = [counts[0].rank, counts[1].rank].sort((a, b) => b - a);
+    const kicker = counts.find(c => c.count === 1).rank;
+    return [2, ...pairs, kicker];
+  }
+  // One Pair
+  if (counts[0].count === 2) {
+    const kickers = counts.filter(c => c.count === 1).map(c => c.rank).sort((a, b) => b - a);
+    return [1, counts[0].rank, ...kickers];
+  }
+  // High Card
+  return [0, ...sorted];
+}
+
+function compareHands(a, b) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] > b[i]) return 1;
+    if (a[i] < b[i]) return -1;
+  }
+  return 0;
+}
+
+function getCombinations(arr, k) {
+  if (k === 0) return [[]];
+  if (arr.length === 0) return [];
+  const [first, ...rest] = arr;
+  const withFirst = getCombinations(rest, k - 1).map(c => [first, ...c]);
+  const withoutFirst = getCombinations(rest, k);
+  return [...withFirst, ...withoutFirst];
+}
+
+function getHandName(score) {
+  const names = ['高牌','一对','两对','三条','顺子','同花','葫芦','四条','同花顺'];
+  if (score[0] === 8 && score[1] === 14) return '皇家同花顺 👑';
+  return names[score[0]] || '未知';
+}
+
+function monteCarloSimulate(myHand, community, numPlayers, iterations = 10000) {
+  const usedNums = new Set([...myHand, ...community].map(cardToNum));
+  const deck = [];
+  for (let i = 0; i < 52; i++) {
+    if (!usedNums.has(i)) deck.push(i);
+  }
+
+  let wins = 0, ties = 0, losses = 0;
+  const communityNeeded = 5 - community.length;
+  const opponentCount = numPlayers - 1;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    // Shuffle a portion of the deck
+    const shuffled = [...deck];
+    const needed = communityNeeded + opponentCount * 2;
+    for (let i = 0; i < needed && i < shuffled.length; i++) {
+      const j = i + Math.floor(Math.random() * (shuffled.length - i));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    let idx = 0;
+    const simCommunity = [...community];
+    for (let i = 0; i < communityNeeded; i++) {
+      simCommunity.push(numToCard(shuffled[idx++]));
+    }
+
+    const myCards = [...myHand, ...simCommunity];
+    const myScore = evaluateHand(myCards);
+
+    let myWin = true;
+    let anyTie = false;
+    for (let p = 0; p < opponentCount; p++) {
+      const oppCards = [numToCard(shuffled[idx++]), numToCard(shuffled[idx++])];
+      const oppAll = [...oppCards, ...simCommunity];
+      const oppScore = evaluateHand(oppAll);
+      const cmp = compareHands(myScore, oppScore);
+      if (cmp < 0) { myWin = false; anyTie = false; break; }
+      if (cmp === 0) anyTie = true;
+    }
+
+    if (!myWin) losses++;
+    else if (anyTie) ties++;
+    else wins++;
+  }
+
+  return { wins, ties, losses, total: iterations };
+}
+
+// ============= CALCULATE =============
+function calculate() {
+  const myHand = state.myHand.filter(c => c);
+  if (myHand.length < 2) return;
+
+  const community = [...state.flop, ...state.turn, ...state.river].filter(c => c);
+
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('btnCalc').disabled = true;
+
+  setTimeout(() => {
+    const result = monteCarloSimulate(myHand, community, state.players);
+    const winPct = ((result.wins + result.ties * 0.5) / result.total * 100);
+    const winOnly = (result.wins / result.total * 100);
+    const tiePct = (result.ties / result.total * 100);
+    const losePct = (result.losses / result.total * 100);
+
+    // Current hand evaluation
+    const allCards = [...myHand, ...community];
+    let handScore = null;
+    let handName = '';
+    if (allCards.length >= 5) {
+      handScore = evaluateHand(allCards);
+      handName = getHandName(handScore);
+    } else if (allCards.length === 2) {
+      // Pre-flop hand description
+      const r1 = RANK_VALUES[myHand[0].rank], r2 = RANK_VALUES[myHand[1].rank];
+      const suited = myHand[0].suit === myHand[1].suit;
+      if (r1 === r2) handName = '口袋对子 ' + myHand[0].rank + myHand[1].rank;
+      else handName = (suited ? '同花 ' : '') + myHand[0].rank + myHand[1].rank;
+    }
+
+    // Advice — use EV (equity vs fair share) so it scales with player count
+    // fairShare = 100/numPlayers. ev = winPct / fairShare
+    // ev > 1.0 means you're beating average; the higher the better
+    const phase = getPhase();
+    let advice, adviceClass, adviceIcon;
+    const fairShare = 100 / state.players;
+    const ev = winPct / fairShare;
+
+    if (phase === 'preflop') {
+      if (ev > 2.0) { advice = '强力入局！碾压级手牌'; adviceClass = 'enter'; adviceIcon = '🚀'; }
+      else if (ev > 1.4) { advice = '强势入局'; adviceClass = 'enter'; adviceIcon = '💪'; }
+      else if (ev > 1.0) { advice = '可以入局'; adviceClass = 'enter'; adviceIcon = '✅'; }
+      else if (ev > 0.8) { advice = '谨慎跟注'; adviceClass = 'caution'; adviceIcon = '⚠️'; }
+      else { advice = '建议弃牌'; adviceClass = 'fold'; adviceIcon = '🚫'; }
+    } else {
+      if (ev > 2.2) { advice = '强势继续！可加注'; adviceClass = 'enter'; adviceIcon = '🔥'; }
+      else if (ev > 1.5) { advice = '优势明显，跟注/加注'; adviceClass = 'enter'; adviceIcon = '💪'; }
+      else if (ev > 1.0) { advice = '继续跟注'; adviceClass = 'enter'; adviceIcon = '✅'; }
+      else if (ev > 0.7) { advice = '谨慎跟注/过牌'; adviceClass = 'caution'; adviceIcon = '⚠️'; }
+      else { advice = '建议弃牌'; adviceClass = 'fold'; adviceIcon = '🚫'; }
+    }
+
+    // Render results
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('resultArea').style.display = 'block';
+    document.getElementById('btnCalc').disabled = false;
+
+    const rateEl = document.getElementById('winRate');
+    rateEl.textContent = winPct.toFixed(1) + '%';
+    rateEl.className = 'win-rate ' + (ev > 1.4 ? 'high' : ev > 0.9 ? 'medium' : 'low');
+
+    document.getElementById('handName').textContent = handName;
+
+    // Strength bar: scale relative to EV, cap display at 100%
+    const barPct = Math.min(ev / 2.5 * 100, 100);
+    const bar = document.getElementById('strengthBar');
+    bar.style.width = barPct + '%';
+    bar.style.background = ev > 1.4 ? 'linear-gradient(90deg, #2ecc71, #27ae60)' :
+      ev > 0.9 ? 'linear-gradient(90deg, #f0c040, #e6a817)' :
+      'linear-gradient(90deg, #e74c3c, #c0392b)';
+
+    document.getElementById('adviceBadge').innerHTML =
+      `<div class="advice-badge ${adviceClass}">${adviceIcon} ${advice}</div>`;
+
+    document.getElementById('detailWin').textContent = winOnly.toFixed(1) + '%';
+    document.getElementById('detailLose').textContent = losePct.toFixed(1) + '%';
+
+    // Pot odds: max callable bet as fraction of pot
+    // If equity = E, profitable to call when: bet/(pot+bet) <= E
+    // => max bet = E*pot/(1-E), as multiple of pot = E/(1-E)
+    const equityDecimal = winPct / 100;
+    const maxCallRatio = equityDecimal / (1 - equityDecimal);
+    document.getElementById('detailMaxCall').textContent =
+      maxCallRatio >= 10 ? '10x+底池' :
+      maxCallRatio >= 1 ? maxCallRatio.toFixed(1) + 'x底池' :
+      (maxCallRatio * 100).toFixed(0) + '%底池';
+
+    // Suggested raise size based on equity edge
+    let raiseText;
+    if (ev > 2.0) raiseText = '¾~1x底池';
+    else if (ev > 1.5) raiseText = '½~¾底池';
+    else if (ev > 1.0) raiseText = '⅓~½底池';
+    else raiseText = '过牌/弃牌';
+    document.getElementById('detailRaise').textContent = raiseText;
+
+    // Pot odds scenario table
+    const scenarios = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0];
+    let scenarioHTML = '<div class="pot-odds-title">📊 对手加注时的应对</div>';
+    scenarios.forEach(mult => {
+      // pot odds needed = bet/(pot+bet) = mult/(1+mult)
+      const oddsNeeded = mult / (1 + mult);
+      const profitable = equityDecimal >= oddsNeeded;
+      const marginal = !profitable && equityDecimal >= oddsNeeded * 0.85;
+      const cls = profitable ? 'safe' : marginal ? 'warn' : 'danger';
+      const label = mult < 1 ? (mult*100)+'%底池' : mult+'x底池';
+      const adv = profitable ? '✅ 可跟' : marginal ? '⚠️ 勉强' : '🚫 弃牌';
+      scenarioHTML += `<div class="pot-scenario ${cls}"><span class="scenario-bet">对手加注 ${label}</span><span class="scenario-advice">${adv}</span></div>`;
+    });
+    document.getElementById('potOddsSection').innerHTML = scenarioHTML;
+
+    // Smooth scroll to result
+    document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 50);
+}
+
+// ============= RESET =============
+function resetAll() {
+  state.myHand = [null, null];
+  state.flop = [null, null, null];
+  state.turn = [null];
+  state.river = [null];
+  state.result = null;
+  state.currentPicking = null;
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('loading').classList.remove('show');
+  render();
+}
+
+// ============= INIT =============
+render();
+</script>
+</body>
+</html>
